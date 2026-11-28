@@ -206,3 +206,25 @@ What's live, what's pending. Updated when state changes — not a changelog
   (4) set real BILL_STEWARD_CODE on HP; (5) CF dashboard: scope managed
   challenge off /bill/* (audit C3); (6) verify BILL_STEWARD_CODE_FILE vs env
   — server.py may only read the env var directly.
+
+## 2026-11-28 — CUTOVER COMPLETE: HP box live in production
+
+- Tunnel bill-hp (0b7f9ab9) created; cloudflared systemd service on CT 105,
+  ingress bill-hp.semptify.org -> localhost:8093. DNS CNAME routed.
+- Production platform.db migrated from Litestream R2 replica (6 marks /
+  3 requests / 1 position — one real mark over seed). Restored before cutover.
+- BILL_STEWARD_CODE set via /etc/bill-platform.env (from secrets dir).
+- Worker bill-platform-proxy redeployed via CF API with fixed proxy.js —
+  ORIGIN now the tunnel. Render embed retired.
+- LIVE-VERIFIED end-to-end on semptify.org: margin/mark/sign/changes/
+  api/state/search all 200 in 0.15-0.4s (were 503/429/challenge/timeouts);
+  /bill/bill/research + brief serve src:snapshot (H1 fix confirmed);
+  POST /api/mark -> 303 + working /track receipt (dark intake verified).
+- Cloudflare challenge no longer triggering (was tied to the Render path).
+- Committed locally, NOT pushed (Brad pushes on review).
+- FOLLOW-UPS: (1) push commit after review; (2) litestream replication
+  from HP back to R2 for continuous backup (env file already on CT105 at
+  /etc/litestream_env.sh); (3) septify-pi + bill-platform-5873 stay
+  suspended; semptify-jsam no longer needs bill-proxy traffic — consider
+  slimming its keepalive; (4) audit items C3/M1 become moot if HP path
+  holds; monitor first week.
