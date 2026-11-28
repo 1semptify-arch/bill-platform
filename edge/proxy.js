@@ -9,7 +9,12 @@
 // port) so ONE Render free service covers both apps 24/7 within the shared
 // 750-instance-hours/month pool. Standalone bill-platform-5873 is suspended;
 // re-point ORIGIN there only if the embed is rolled back.
-const ORIGIN = 'https://semptify-jsam.onrender.com';
+// ORIGIN — HP box via Cloudflare Tunnel (cutover 2026-11-28). Always-on,
+// no hibernation. Render embed retired: bill-platform-5873 suspended,
+// semptify-jsam no longer proxies /bill. Rollback = restore the old
+// ORIGIN line below and redeploy.
+const ORIGIN = 'https://bill-hp.semptify.org';
+// const ORIGIN = 'https://semptify-jsam.onrender.com';  // retired Render embed
 const SNAP = 'https://raw.githubusercontent.com/1semptify-arch/bill-platform/main/site/';
 const CT = { html: 'text/html;charset=utf-8', css: 'text/css',
              svg: 'image/svg+xml', js: 'application/javascript',
@@ -19,8 +24,9 @@ const CT = { html: 'text/html;charset=utf-8', css: 'text/css',
 const STATIC = new Set([
   '/bill/', '/bill/desk', '/bill/bill',
   '/bill/teach', '/bill/calculator', '/bill/help', '/bill/legal',
-  '/bill/research', '/bill/history', '/bill/providers', '/bill/brief',
-  '/bill/classroom', '/bill/press', '/bill/myths',
+  '/bill/bill/research', '/bill/bill/history', '/bill/bill/providers',
+  '/bill/bill/brief', '/bill/bill/classroom', '/bill/bill/press',
+  '/bill/bill/myths', '/bill/bill/precedents',
   '/bill/what-the-bill-changes', '/bill/present',
 ]);
 const STATIC_PREFIX = [/^\/bill\/static\//, /^\/bill\/clause\//];
@@ -33,7 +39,11 @@ function snapFile(path, search) {
     const s = new URLSearchParams(search).get('s');
     return s ? `bill/present-s${s}.html` : 'bill/present-s1.html';
   }
-  return 'bill' + path.slice(5) + (path.endsWith('/') ? 'index.html'
+  let rest = path.slice(5);  // strip the /bill mount
+  // Content pages carry a second, internal /bill prefix in the URL
+  // (/bill/bill/research) but snapshot files drop it (bill/research.html).
+  if (rest.startsWith('/bill/')) rest = rest.slice(5);
+  return 'bill' + rest + (path.endsWith('/') ? 'index.html'
       : path.startsWith('/bill/static/') || path.includes('.') ? '' : '.html');
 }
 

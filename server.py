@@ -160,8 +160,26 @@ class Handler(BaseHTTPRequestHandler):
 
     _RATE: dict[str, list[float]] = {}
 
+    def _client_ip(self) -> str:
+        """Real visitor IP behind the Cloudflare proxy worker.
+
+        In production every request arrives from a CF edge IP (or from the
+        Semptify in-container proxy = loopback), so client_address is useless
+        for rate limiting — one busy visitor would burn the shared budget for
+        everyone on that edge node. CF-Connecting-IP survives the worker hop
+        because the worker copies the original request headers; X-Forwarded-For
+        is the fallback the in-container proxy adds.
+        """
+        cip = self.headers.get("CF-Connecting-IP", "").strip()
+        if cip:
+            return cip
+        xff = self.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+        if xff:
+            return xff
+        return self.client_address[0]
+
     def _rate_ok(self, limit: int = 12, window: float = 300.0) -> bool:
-        ip = self.client_address[0]
+        ip = self._client_ip()
         now = time.time()
         hits = [t for t in self._RATE.get(ip, []) if now - t < window]
         if len(hits) >= limit:

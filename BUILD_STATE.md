@@ -188,3 +188,21 @@ What's live, what's pending. Updated when state changes — not a changelog
   2026-11-22).
 - **Untracked:** _C_DRIVE_COORDINATION.md — cross-session C:-cleanup
   contract file, intentionally not committed.
+
+## 2026-11-27 — HP-box migration in progress + audit fixes
+
+- GO_LIVE_AUDIT_2026-11-27.md: full end-to-end audit. App logic = selfcheck PASS;
+  production serving broken (hibernation, CF challenge, STATIC map mismatch).
+- FIXED in code (local, unpushed): proxy.js STATIC map + snapFile for
+  /bill/bill/* content pages; server.py rate limiter now keys on
+  CF-Connecting-IP / X-Forwarded-For instead of shared proxy IP. Selfcheck PASS.
+- DEPLOYED on HP box: CT 105 (docker, 10.0.0.108), /opt/bill-platform cloned,
+  systemd unit bill-platform.service enabled+active, BILL_MOUNT=/bill,
+  serving 200 on http://10.0.0.108:8093/bill/ (LAN-verified).
+- REMAINING for public cutover: (1) cloudflared tunnel on CT 105 (needs CF
+  login); (2) worker redeploy with fixed proxy.js + ORIGIN repoint to tunnel
+  hostname (needs CF dashboard); (3) migrate production platform.db from
+  Render/Litestream R2 (signatures+marks collected so far!) before cutover;
+  (4) set real BILL_STEWARD_CODE on HP; (5) CF dashboard: scope managed
+  challenge off /bill/* (audit C3); (6) verify BILL_STEWARD_CODE_FILE vs env
+  — server.py may only read the env var directly.
